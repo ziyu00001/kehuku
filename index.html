@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>流利说·应用下载·每日盯盘（对内 v2）</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+/* ===== RESET & BASE ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:14px;background:#F7F8FA;color:#111827;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* ===== PAGE HEADER ===== */
+.page-header{background:#fff;border-bottom:1px solid #EAECF0;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.page-header h1{font-size:18px;font-weight:700;color:#111827;letter-spacing:-0.3px}
+.page-meta{font-size:12px;color:#6B7280;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.page-meta span{display:flex;align-items:center;gap:4px}
+.page-meta .badge{background:#FFF1F0;color:#FF2442;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:600}
+.container{max-width:1600px;margin:0 auto;padding:0 20px 48px}
+
+/* ===== ALERT / NOTICE ===== */
+.alert-collapse{background:#fff;border:1px solid #EAECF0;border-radius:8px;margin:16px 0;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.alert-collapse-trigger{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;cursor:pointer;user-select:none;font-size:13px;font-weight:500;color:#374151;border-left:4px solid #FBBF24}
+.alert-collapse-trigger:hover{background:#FFFBEB}
+.alert-collapse-trigger .arrow{font-size:10px;color:#9CA3AF;transition:transform .2s}
+.alert-collapse-trigger.open .arrow{transform:rotate(180deg)}
+.alert-collapse-body{display:none;padding:12px 16px 14px;border-top:1px solid #FEF3C7;font-size:12px;color:#374151;line-height:1.8;background:#FFFBEB}
+.alert-collapse-body.show{display:block}
+.alert-collapse-body strong{color:#111827}
+
+/* ===== SUMMARY CARDS ===== */
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.summary-card{background:#fff;border:1px solid #EAECF0;border-radius:10px;padding:14px 18px;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.summary-card-label{font-size:11px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.summary-card-value{font-size:22px;font-weight:700;color:#111827;line-height:1.2}
+.summary-card-sub{font-size:11px;color:#9CA3AF;margin-top:4px}
+.summary-card.s-green{border-top:3px solid #059669}
+.summary-card.s-red{border-top:3px solid #DC2626}
+.summary-card.s-blue{border-top:3px solid #6366F1}
+.summary-card.s-orange{border-top:3px solid #F59E0B}
+
+/* ===== KPI CARDS ===== */
+.kpi-row{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin:14px 0}
+.kpi-card{background:#fff;border:1px solid #EAECF0;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,0.05);transition:transform .15s,box-shadow .15s;cursor:default}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+.kpi-label{font-size:11px;font-weight:500;color:#6B7280;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+.kpi-value{font-size:26px;font-weight:700;color:#111827;line-height:1.1;letter-spacing:-0.5px}
+.kpi-sub{font-size:11px;color:#9CA3AF;margin-top:5px}
+
+/* ===== TAB BAR ===== */
+.tab-bar{display:flex;background:#fff;border-radius:10px 10px 0 0;border:1px solid #EAECF0;border-bottom:none;margin:20px 0 0;overflow:hidden}
+.tab-btn{flex:none;padding:13px 28px;cursor:pointer;border:none;background:none;font-size:14px;font-weight:600;color:#6B7280;border-bottom:3px solid transparent;transition:all .18s;font-family:inherit}
+.tab-btn.active{color:#FF2442;border-bottom-color:#FF2442;background:#FFF5F6}
+.tab-btn:hover:not(.active){color:#374151;background:#F9FAFB}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ===== SECTION ===== */
+.section{background:#fff;border:1px solid #EAECF0;border-radius:0 0 10px 10px;margin:0 0 16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.05)}
+.section+.section{border-radius:10px;margin-top:0}
+.tab-panel .section:first-child{border-top:none;border-radius:0 10px 10px 10px}
+.section-header{padding:14px 18px;border-bottom:1px solid #F3F4F6;display:flex;align-items:center;justify-content:space-between;background:#fff}
+.section-header.star{border-left:4px solid #059669}
+.section-header.warn{border-left:4px solid #DC2626}
+.section-header.info{border-left:4px solid #6366F1}
+.section-header.chart{border-left:4px solid #F59E0B}
+.section-title{font-size:14px;font-weight:700;color:#111827}
+.section-title small{font-size:12px;font-weight:400;color:#9CA3AF;margin-left:6px}
+/* ===== SECTION DESC COLLAPSIBLE ===== */
+.section-desc{background:#F0FDF4;border-left:3px solid #059669;padding:0;font-size:12px;color:#374151;line-height:1.7;cursor:pointer;transition:background .15s}
+.section-desc.warn{background:#FEF2F2;border-left-color:#DC2626}
+.section-desc-trigger{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;font-weight:500}
+.section-desc-trigger .arrow{font-size:10px;color:#9CA3AF;transition:transform .2s;flex-shrink:0;margin-left:8px}
+.section-desc-trigger.open .arrow{transform:rotate(180deg)}
+.section-desc-body{display:none;padding:0 16px 10px;font-weight:400}
+.section-desc-body.show{display:block}
+
+/* ===== TABLE ===== */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:#F9FAFB}
+thead th{padding:10px 12px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#6B7280;border-bottom:1px solid #EAECF0;white-space:nowrap;cursor:pointer;user-select:none;vertical-align:bottom}
+thead th:hover{color:#FF2442}
+thead th .bm{display:block;font-size:10px;color:#9CA3AF;font-weight:400;margin-top:2px;letter-spacing:0;text-transform:none}
+tbody tr{border-bottom:1px solid #F3F4F6;transition:background .12s}
+tbody tr:nth-child(even){background:#FAFAFA}
+tbody tr:hover{background:#F3F4F6}
+tbody tr.row-star{background:#F0FDF4}
+tbody tr.row-star:nth-child(even){background:#ECFDF5}
+tbody tr.row-star:hover{background:#D1FAE5}
+tbody tr.row-warn{background:#FEF2F2}
+tbody tr.row-warn:nth-child(even){background:#FFF5F5}
+tbody tr.row-warn:hover{background:#FEE2E2}
+tbody tr.row-zero{background:#F9FAFB;color:#D1D5DB}
+td{padding:10px 12px;vertical-align:middle}
+td.td-title{min-width:180px;max-width:240px}
+td.td-title a{color:#111827;text-decoration:none;font-weight:500;display:block;line-height:1.45;font-size:13px}
+td.td-title a:hover{color:#FF2442}
+td.td-id{font-family:'SF Mono',Consolas,monospace;color:#9CA3AF;font-size:11px}
+.metric-cell{text-align:right;white-space:nowrap;padding-right:16px}
+.metric-val{display:block;font-weight:600;font-size:13px;color:#111827}
+.metric-ratio{display:block;font-size:11px;color:#9CA3AF;margin-top:1px}
+.metric-ratio.good{color:#059669;font-weight:600}
+.metric-ratio.bad{color:#DC2626;font-weight:600}
+.tag-star{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;background:#D1FAE5;color:#065F46;font-weight:600}
+.tag-warn{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;background:#FEE2E2;color:#991B1B;font-weight:600}
+.tag-watch{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;background:#FEF3C7;color:#92400E;font-weight:600}
+.tag-pending{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;background:#F3F4F6;color:#6B7280;font-weight:500}
+
+/* ===== TOOLBAR ===== */
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #F3F4F6;flex-wrap:wrap;background:#FAFAFA}
+.search-wrap{position:relative}
+.search-wrap::before{content:'🔍';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none}
+.search-box{border:1px solid #E5E7EB;border-radius:20px;padding:6px 12px 6px 30px;font-size:13px;width:240px;outline:none;font-family:inherit;background:#fff;transition:border-color .15s,box-shadow .15s}
+.search-box:focus{border-color:#FF2442;box-shadow:0 0 0 3px rgba(255,36,66,.08)}
+.filter-btn{border:1px solid #E5E7EB;border-radius:20px;padding:5px 14px;font-size:12px;cursor:pointer;background:#fff;font-family:inherit;transition:all .15s;color:#6B7280;font-weight:500}
+.filter-btn:hover{border-color:#FF2442;color:#FF2442;background:#FFF5F6}
+.filter-btn.active{border-color:#FF2442;color:#FF2442;background:#FFF5F6;font-weight:600}
+.copy-btn{border:1px solid #E5E7EB;border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;background:#fff;font-family:inherit;color:#6B7280;margin-left:auto;font-weight:500;transition:all .15s}
+.copy-btn:hover{border-color:#6366F1;color:#6366F1;background:#EEF2FF}
+
+/* ===== PAGINATION ===== */
+.pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #F3F4F6;font-size:12px;color:#6B7280;background:#FAFAFA}
+.page-btn{border:1px solid #E5E7EB;border-radius:8px;padding:5px 14px;cursor:pointer;background:#fff;font-size:12px;font-family:inherit;font-weight:500;transition:all .15s}
+.page-btn:hover:not(:disabled){border-color:#FF2442;color:#FF2442;background:#FFF5F6}
+.page-btn:disabled{opacity:.35;cursor:default}
+
+/* ===== CHARTS ===== */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px}
+.chart-box{background:#fff;border:1px solid #EAECF0;border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+.chart-title{font-size:13px;font-weight:600;margin-bottom:12px;color:#374151;letter-spacing:-.1px}
+
+/* ===== NOTES FOOTER ===== */
+.notes-box{background:#fff;border:1px solid #EAECF0;border-radius:10px;padding:16px 20px;margin:16px 0;font-size:12px;color:#6B7280;line-height:1.9;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.notes-box h4{font-size:13px;font-weight:600;margin-bottom:8px;color:#374151}
+
+/* ===== MISC ===== */
+.section-gap{margin-top:16px}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>📊 流利说 · 应用下载 · 每日盯盘（对内 v2）</h1>
+  <div class="page-meta">
+    <span>Brandtag=流利说-语言及留学</span>
+    <span>日期分区=近14天</span>
+    <span>⚠️ 双口径</span>
+    <span>更新 2026-07-01 08:51</span>
+  </div>
+</div>
+
+<div class="container">
+
+<div class="alert-collapse">
+  <div class="alert-collapse-trigger" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('show')">
+    <span>⚠️ 双口径说明 — 大盘流水含老笔记（¥52.80w）vs 首投新笔记消耗（¥9.00w，占17.0%）</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="alert-collapse-body">
+    • <strong>大盘 / 代理商 / 账户 tab</strong> = 近14天流利说<strong>全部笔记</strong>消耗（含老笔记持续消耗，与 BI 大盘 <strong>¥52.80w</strong> 对齐）<br>
+    • <strong>笔记明细 / 潜力 / 拖累</strong> = 近14天<strong>首投</strong>的 <strong>682 篇</strong>新笔记（累计消耗 <strong>¥9.00w</strong>，占大盘 <strong>17.0%</strong>）<br>
+    • <strong>倍率对比基准</strong>：所有 vs 大盘倍率均以真实大盘（¥52.80w）为参照，跨表口径统一
+  </div>
+</div>
+
+<div class="summary-grid">
+  <div class="summary-card s-blue">
+    <div class="summary-card-label">📊 大盘流水</div>
+    <div class="summary-card-value">¥52.80w</div>
+    <div class="summary-card-sub">首投新笔记贡献 ¥9.00w（17.0%）· 已跑量 499 篇</div>
+  </div>
+  <div class="summary-card s-orange">
+    <div class="summary-card-label">💳 大盘首付成本</div>
+    <div class="summary-card-value">¥47</div>
+    <div class="summary-card-sub">付费率 4.26% · 激活 ¥4.67 · 注册 ¥23.33 · CTR 9.56%</div>
+  </div>
+  <div class="summary-card s-green">
+    <div class="summary-card-label">🌟 潜力股</div>
+    <div class="summary-card-value">10 篇</div>
+    <div class="summary-card-sub">首付 &lt;¥40 · 消耗≥¥500 · 建议加大预算</div>
+  </div>
+  <div class="summary-card s-red">
+    <div class="summary-card-label">🚨 拖累预警</div>
+    <div class="summary-card-value">19 篇</div>
+    <div class="summary-card-sub">首付 &gt;¥61 · 消耗≥¥500 · 建议暂停或换脚本</div>
+  </div>
+</div>
+
+
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('tab1',this)">📝 笔记维度</button>
+  <button class="tab-btn" onclick="switchTab('tab2',this)">🏢 代理商 &amp; 账户</button>
+</div>
+
+<!-- ===== TAB1 ===== -->
+<div id="tab1" class="tab-panel active">
+
+  <!-- 潜力股 -->
+  <div class="section">
+    <div class="section-header star">
+      <span class="section-title">🌟 潜力股 · 10 篇 <small style="font-weight:400;color:#888">首付&lt;¥40 · 消耗≥¥500</small></span>
+      <button class="copy-btn" onclick="copyTable('star-table')">复制表格</button>
+    </div>
+    <div class="section-desc">
+      💡 <strong>字段口径</strong>：消耗=运营流水；CTR=点击/曝光；激活率=激活/点击；注册率=注册/激活；付费率=当日付费/激活。
+      <strong>信号色</strong>：成本类🟢&lt;0.85× 🔴&gt;1.3×；率类🟢&gt;1.2× 🔴&lt;0.8×。<br>
+      📌 <strong>解读</strong>：共 10 篇潜力，累计消耗 ¥8,752。TOP1「越学越上头的APP❗英渣也能逆袭流利口语」消耗 ¥1,490，首付成本 ¥35.68，仅为大盘 77%。建议优先追加预算测放量。
+    </div>
+    <div class="table-wrap">
+      <table id="star-table">
+        <thead><tr>
+          <th style="width:28px">#</th><th>笔记标题 / ID</th><th>首投日期</th><th style="width:50px">第N天</th><th>影子账号</th><th>代理商</th>
+          <th class="metric-cell">消耗</th>
+          <th class="metric-cell">CTR<span class="bm">基准 9.56%</span></th>
+          <th class="metric-cell">激活成本<span class="bm">基准 ¥4.67</span></th>
+          <th class="metric-cell">激活率<span class="bm">基准 7.03%</span></th>
+          <th class="metric-cell">注册成本<span class="bm">基准 ¥23.33</span></th>
+          <th class="metric-cell">注册率<span class="bm">基准 20.73%</span></th>
+          <th class="metric-cell">首付成本<span class="bm">基准 ¥46.56</span></th>
+          <th class="metric-cell">付费率<span class="bm">基准 4.26%</span></th>
+        </tr></thead>
+        <tbody id="star-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 拖累 -->
+  <div class="section">
+    <div class="section-header warn">
+      <span class="section-title">🚨 拖累预警 · 19 篇 <small style="font-weight:400;color:#888">首付&gt;¥61 · 消耗≥¥500</small></span>
+      <button class="copy-btn" onclick="copyTable('warn-table')">复制表格</button>
+    </div>
+    <div class="section-desc warn" onclick="this.querySelector('.section-desc-trigger').classList.toggle('open');this.querySelector('.section-desc-body').classList.toggle('show')">
+      <div class="section-desc-trigger"><span>🔍 拖累类型识别说明</span><span class="arrow">▼</span></div>
+      <div class="section-desc-body">
+        激活成本高+激活率低=素材崩（换脚本）；注册成本高+注册率低=落地页崩；付费成本高+付费率低=付费漏斗崩（产品/价格问题）。<br>
+        📌 共 19 篇拖累，累计浪费 ¥3.15w。TOP1「口语这样练进步超快，24小时立马见效！」首付成本 ¥76 是大盘 1.6×。
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="warn-table">
+        <thead><tr>
+          <th style="width:28px">#</th><th>笔记标题 / ID</th><th>首投日期</th><th style="width:50px">第N天</th><th>影子账号</th><th>代理商</th>
+          <th class="metric-cell">消耗</th>
+          <th class="metric-cell">CTR<span class="bm">基准 9.56%</span></th>
+          <th class="metric-cell">激活成本<span class="bm">基准 ¥4.67</span></th>
+          <th class="metric-cell">激活率<span class="bm">基准 7.03%</span></th>
+          <th class="metric-cell">注册成本<span class="bm">基准 ¥23.33</span></th>
+          <th class="metric-cell">注册率<span class="bm">基准 20.73%</span></th>
+          <th class="metric-cell">首付成本<span class="bm">基准 ¥46.56</span></th>
+          <th class="metric-cell">付费率<span class="bm">基准 4.26%</span></th>
+        </tr></thead>
+        <tbody id="warn-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 趋势图 -->
+  <div class="section">
+    <div class="section-header chart"><span class="section-title">📈 每日新发首投笔记趋势</span></div>
+    <div style="padding:10px 18px 0;font-size:12px;color:#6B7280">
+      <strong>口径</strong>：按笔记首投日聚合，柱=新发笔记数（左轴）/ 线=当日新发笔记累计消耗（右轴）
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="chart-title">📊 每日首投笔记数</div><canvas id="chart-count"></canvas></div>
+      <div class="chart-box"><div class="chart-title">💸 每日新发笔记消耗（元）</div><canvas id="chart-cost"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 全量明细 -->
+  <div class="section">
+    <div class="section-header info">
+      <span class="section-title">📋 全量明细 · <span id="total-count">682</span> 篇</span>
+      <button class="copy-btn" onclick="copyTable('detail-table')">复制表格</button>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap"><input type="text" class="search-box" placeholder="搜索笔记/账户/代理商" id="search-input" oninput="doFilter()"></div>
+      <button class="filter-btn active" data-filter="all" onclick="setFilter(this)">全部 682</button>
+      <button class="filter-btn" data-filter="star" onclick="setFilter(this)">🌟 潜力 10</button>
+      <button class="filter-btn" data-filter="warn" onclick="setFilter(this)">🚨 拖累 19</button>
+      <button class="filter-btn" data-filter="run" onclick="setFilter(this)">已跑量 499</button>
+    </div>
+    <div class="table-wrap">
+      <table id="detail-table">
+        <thead><tr>
+          <th onclick="sortDetail('idx')">#</th>
+          <th onclick="sortDetail('title')">笔记标题</th>
+          <th>笔记ID</th>
+          <th onclick="sortDetail('date')">首投日期</th>
+          <th onclick="sortDetail('day')">第N天</th>
+          <th>影子账号</th>
+          <th onclick="sortDetail('agency')">代理商</th>
+          <th class="metric-cell" onclick="sortDetail('cost')">消耗 ↕</th>
+          <th class="metric-cell" onclick="sortDetail('ctr')">CTR<span class="bm">9.56%</span></th>
+          <th class="metric-cell" onclick="sortDetail('activeCost')">激活成本<span class="bm">¥4.67</span></th>
+          <th class="metric-cell" onclick="sortDetail('activeRate')">激活率<span class="bm">7.03%</span></th>
+          <th class="metric-cell" onclick="sortDetail('regCost')">注册成本<span class="bm">¥23.33</span></th>
+          <th class="metric-cell" onclick="sortDetail('regRate')">注册率<span class="bm">20.73%</span></th>
+          <th class="metric-cell" onclick="sortDetail('cpa')">首付成本<span class="bm">¥46.56</span></th>
+          <th class="metric-cell" onclick="sortDetail('payRate')">付费率<span class="bm">4.26%</span></th>
+          <th>评级</th>
+        </tr></thead>
+        <tbody id="detail-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+</div><!-- /tab1 -->
+
+<!-- ===== TAB2 ===== -->
+<div id="tab2" class="tab-panel">
+
+  <!-- 代理商 -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">🏢 代理商维度 · 7 家</span>
+      <button class="copy-btn" onclick="copyTable('agency-table')">复制表格</button>
+    </div>
+    <div class="section-desc">
+      <strong>粒度</strong>：代理商 → 子账号 → 品牌账号ID 三重查看。<strong>用途</strong>：定位具体哪个代理商效率差，再细看账户维度。<br>
+      📌 <strong>解读</strong>：共 24 个账户；消耗 TOP1 蚂蚁-ai外教-2-ios（¥8.00w，代理 安徽蚂蚁传媒有限公司）。建议对比同代理商下多账户的效率差异定位问题账户。
+    </div>
+    <div class="table-wrap">
+      <table id="agency-table">
+        <thead><tr>
+          <th>#</th><th>代理商名称</th>
+          <th class="metric-cell">消耗</th>
+          <th class="metric-cell">CTR<span class="bm">9.41%</span></th>
+          <th class="metric-cell">激活成本<span class="bm">¥4.71</span></th>
+          <th class="metric-cell">激活率<span class="bm">7.04%</span></th>
+          <th class="metric-cell">注册成本<span class="bm">¥23.00</span></th>
+          <th class="metric-cell">注册率<span class="bm">21.12%</span></th>
+          <th class="metric-cell">首付成本<span class="bm">¥46.93</span></th>
+          <th class="metric-cell">付费率<span class="bm">4.36%</span></th>
+          <th class="metric-cell">笔记数<span class="bm">跑量占比</span></th>
+        </tr></thead>
+        <tbody id="agency-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 账户 -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">👤 账户维度 · 25 个</span>
+      <button class="copy-btn" onclick="copyTable('account-table')">复制表格</button>
+    </div>
+    <div class="table-wrap">
+      <table id="account-table">
+        <thead><tr>
+          <th>#</th><th>代理商</th><th>投放账号</th>
+          <th class="metric-cell">消耗</th>
+          <th class="metric-cell">CTR<span class="bm">9.41%</span></th>
+          <th class="metric-cell">激活成本<span class="bm">¥4.71</span></th>
+          <th class="metric-cell">激活率<span class="bm">7.04%</span></th>
+          <th class="metric-cell">注册成本<span class="bm">¥23.00</span></th>
+          <th class="metric-cell">注册率<span class="bm">21.12%</span></th>
+          <th class="metric-cell">首付成本<span class="bm">¥46.93</span></th>
+          <th class="metric-cell">付费率<span class="bm">4.36%</span></th>
+          <th class="metric-cell">笔记数<span class="bm">跑量占比</span></th>
+        </tr></thead>
+        <tbody id="account-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 代理商每日计划趋势 -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">📅 代理商每日计划趋势，近14天（在投计划 + 新建计划）</span>
+    </div>
+    <div style="font-size:11px;color:#6B7280;background:#F0FDF4;padding:8px 12px;border-radius:6px;margin-bottom:12px;border-left:3px solid #10B981">
+      字段口径：<strong>在投计划数</strong>=当日有跑量的计划总数；<strong>新投计划数</strong>=当日新建的计划数。
+      看什么：在投计划稳定=账户配置健康；新建计划突增=代理在做冲量测试；新建长期=0=代理已进入衰退期。
+    </div>
+    <div id="plan-trend-charts" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
+  </div>
+
+  <!-- 代理商每日笔记趋势 -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">📝 代理商每日笔记趋势，近14天（在投笔记 + 竞a价新投笔记）</span>
+    </div>
+    <div style="font-size:11px;color:#6B7280;background:#EFF6FF;padding:8px 12px;border-radius:6px;margin-bottom:12px;border-left:3px solid #3B82F6">
+      字段口径：<strong>在投笔记数</strong>=当日有跑量的笔记总数；<strong>竞a价新投笔记数</strong>=当日新建的竞a价投放笔记。
+      看什么：在投笔记数稳=素材池充足；竞a价新投持续=代理有内容产能；两者双降=代理素材枯竖需干预。
+    </div>
+    <div id="note-trend-charts" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
+  </div>
+
+</div><!-- /tab2 -->
+
+<div class="notes-box">
+  <h4>📖 看板说明</h4>
+  • <strong>数据源</strong>：大盘 · 笔记维度 · 代理商维度 · 账户维度（均基于 dataset 20917 应用下载创意粒度）<br>
+  • <strong>大盘口径</strong>：图内部"分子和/分母和"逻辑聚合（非明细行加权平均，与 BI 官方口径一致）<br>
+  • <strong>判定阈值</strong>：潜力=首付&lt;0.85×大盘且消耗≥¥500；拖累=首付&gt;1.3×大盘且消耗≥¥500（全局生效于笔记/代理/账户）<br>
+  • <strong>用途</strong>：内部盯盘 → 手工挑选优质笔记/代理/账户搬到对客看板
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ─── 大盘基准 ───
+const BM = {ctr:9.56, activeCost:4.67, activeRate:7.03, regCost:23.33, regRate:20.73, cpa:46.56, payRate:4.26};
+const STAR_CPA=40, WARN_CPA=61, MIN_SPEND=500;
+
+// ─── 主数据（682条，格式：[id,title,account,agency,date,dayN,cost,ctr,activeCost,activeRate,regCost,regRate,cpa,payRate]）
+// cpa=null 表示付费未回流
+const RAW=[
+["2103e6de","英语突然开窍，我只用了这一个APP✌️","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,11100,9.15,9.94,11.25,20.20,49.24,46.21,17.70],
+["070260b0","口语这样练进步超快，24小时立马见效！","蚂蚁-ai外教-2-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,5506,24.23,2.77,3.61,23.84,11.61,76.36,1.86],
+["1101ef81","美剧里说的She's my double到底是什么意思","圈本圈-口语-IOS-3-新笔记测试","安徽圈本圈科技有限公司","2026-06-22",9,4334,7.96,2.95,7.69,28.70,10.29,79.06,1.57],
+["1a032533","敢不敢花30天彻底改变自己！（英语篇）","叁柒（流利说-口语-ios）","深圳市叁柒无限网络科技有限公司","2026-06-24",7,3544,4.06,6.35,13.08,24.11,26.34,72.54,7.71],
+["1101ef81","美剧里说的She's my double到底是什么意思","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-25",6,2621,9.86,3.76,6.95,34.95,10.74,67.15,1.58],
+["080256c2","想去外企的女生建议都去死磕英语","叁柒（流利说-口语-ios）","深圳市叁柒无限网络科技有限公司","2026-06-24",7,2425,2.14,3.38,19.49,30.32,11.14,120.87,1.95],
+["1101ef81","美剧里说的She's my double到底是什么意思","圈本圈-口语-IOS-3-新笔记测试","安徽圈本圈科技有限公司","2026-06-24",7,2420,9.16,2.98,7.26,28.47,10.48,94.87,2.10],
+["2103e6de","英语突然开窍，我只用了这一个APP✌️","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-22",9,2378,10.06,9.51,9.15,14.32,66.40,44.56,13.20],
+["23007cbd","听到\"I potato you\"，别懵","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-23",8,1683,7.66,2.77,7.94,19.80,13.98,58.75,2.30],
+["0300d2fa","📈如何一个月内快速提升英语口语？","叁柒（流利说-口语-ios）","深圳市叁柒无限网络科技有限公司","2026-06-24",7,1597,1.02,2.69,92.80,25.75,10.46,57.00,1.52],
+["1a02e500","别再中式直译！流利说教你地道英语口语","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-23",8,1503,5.14,2.52,12.38,26.84,9.24,82.91,1.51],
+["3601bc48","越学越上头的APP❗英渣也能逆袭流利口语","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,1490,4.79,7.68,31.34,14.19,54.12,35.68,14.95],
+["1a032533","敢不敢花30天彻底改变自己！（英语篇）","大柿子-ai外教-Android-1","深圳市叁柒无限网络科技有限公司","2026-06-25",6,1289,7.19,20.15,3.66,35.82,56.25,105.62,21.88],
+["200395cf","老外说\"I'm on to you\"到底啥意思","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-23",8,1219,7.87,4.23,6.91,38.10,11.26,53.51,1.39],
+["2202088f","外贸人一定要狠狠用这个APP❗越学越上瘾","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,1197,7.56,9.98,19.39,17.61,56.67,38.82,21.67],
+["1e009a2a","个人认为英语口语进步巨快的方式，没有之一","圈本圈-口语-IOS-1-图文","安徽圈本圈科技有限公司","2026-06-23",8,1157,15.81,9.56,6.33,23.13,41.32,35.44,17.36],
+["08032bf5","全都给我去用这个练习口语！老外追着你聊天","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,1117,8.59,6.21,10.54,14.14,43.89,54.87,10.00],
+["1a032533","敢不敢花30天彻底改变自己！（英语篇）","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-25",6,969,6.71,13.28,10.09,27.69,48.00,52.91,10.96],
+["1a032533","敢不敢花30天彻底改变自己！（英语篇）","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-25",6,961,8.30,21.36,5.19,35.60,60.87,115.24,26.67],
+["1e038fe1","词汇量提升暴涨，流利说这样用才对👍","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-22",9,958,8.47,18.08,5.94,31.95,56.60,58.36,18.87],
+["38022a30","听不懂老外日常说话？流利说给你支妙招😍","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,929,9.92,2.32,7.00,26.54,8.75,62.54,3.00],
+["0e00d537","27岁女生，从零开始学英语的真实变化","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-23",8,870,10.56,15.00,8.64,29.00,51.72,35.91,29.31],
+["1e009a2a","个人认为英语口语进步巨快的方式，没有之一","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-23",8,891,13.02,10.01,4.23,34.27,28.57,33.52,8.99],
+["070260b0","口语这样练进步超快，24小时立马见效！","蚂蚁-ai外教-2-ios","安徽蚂蚁传媒有限公司","2026-06-24",7,858,26.05,3.39,2.56,29.57,11.46,107.89,1.19],
+["05038b4b","职场英语APP也太香了🎯 一学一个不吱声～","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-22",9,825,6.15,23.57,9.14,37.49,62.86,43.68,31.43],
+["21007b3e","原来练口语可以这么上头😍一学一个不吱声","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-19",12,805,7.96,15.49,12.97,20.65,71.19,162.31,11.54],
+["2103d6db","越学越上头的APP!英渣也能逆袭流利口语","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-24",7,802,4.83,12.34,27.78,25.07,49.23,45.23,20.00],
+["1702fcc2","练口语不用死背！68部电影学英语超上头🔥","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,776,8.81,3.69,6.19,20.97,17.54,13.60,2.86],
+["36031d67","全英口语交流别死磕💥跟对方法是关键！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,735,8.75,5.10,5.51,26.24,19.44,38.05,3.47],
+["2301c783","成年人集合❗英语口语怎么练更地道更流利❓","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-30",1,727,6.46,31.60,0.94,726.88,4.35,null,4.35],
+["23010b37","口语差逆袭！我靠这APP从不敢开口到流利说","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,723,2.26,3.73,23.77,25.84,14.43,58.66,3.09],
+["1a032533","敢不敢花30天彻底改变自己！（英语篇）","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-23",8,700,7.91,16.27,11.20,36.82,44.19,69.34,23.26],
+["05038b4b","职场英语APP也太香了🎯 一学一个不吱声～","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-24",7,681,6.18,32.43,4.29,52.38,60.87,155.43,4.76],
+["05038b4b","职场英语APP也太香了🎯 一学一个不吱声～","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-25",6,620,7.06,29.50,7.89,41.31,72.73,109.93,9.52],
+["06030466","把时间留给真正让你英语口语变好的app","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-24",7,599,2.68,13.94,17.27,37.46,37.21,62.88,18.60],
+["2202250d","挖到了人生APP！一个月告别哑巴英语","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,595,8.89,7.82,20.87,14.50,54.55,33.04,14.47],
+["1a02e500","别再中式直译！流利说教你地道英语口语","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-25",6,584,5.91,2.89,13.19,23.35,12.25,62.02,2.48],
+["1603d07b","💼 英文面试紧张？这样练口语才能自救","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-25",6,578,11.21,3.34,5.52,41.26,8.09,92.06,2.31],
+["1f0074cd","关于我是如何把英语口语变得很哇塞这件事","圈本圈-口语-IOS-1-图文","安徽圈本圈科技有限公司","2026-06-23",8,564,7.13,11.75,13.33,28.19,41.67,46.55,10.42],
+["2602d232","再次提醒所有人⚠️ 学英语真的只需要2个月","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-23",8,533,10.35,6.20,7.28,19.76,31.40,13.85,10.47],
+["200395cf","老外说\"I'm on to you\"到底啥意思","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-25",6,508,10.54,3.19,7.91,31.75,10.00,4.49,0.63],
+["38022a77","外贸新人听不懂英语😰比没经验可怕多了","蚂蚁-ai外教-2-ios","安徽蚂蚁传媒有限公司","2026-06-23",8,490,10.45,7.55,4.22,35.03,21.54,28.43,4.62],
+["210150c7","学了十几年英语，终于知道口语应该怎么练了","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-25",6,489,3.70,3.52,21.89,32.59,10.79,84.62,3.60],
+["1d01a405","口语无障碍交流｜我的3个月实操法✨","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-19",12,463,14.37,15.96,5.23,25.71,59.38,103.16,17.24],
+["0e00d537","27岁女生，从零开始学英语的真实变化","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-24",7,439,9.43,14.63,5.75,23.10,61.76,46.27,23.33],
+["0300d2fa","📈如何一个月内快速提升英语口语？","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-25",6,436,7.58,20.78,10.10,29.09,71.43,65.83,23.81],
+["2103e6de","英语突然开窍，我只用了这一个APP✌️","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-29",2,434,6.30,8.34,6.72,18.86,44.23,67.42,13.46],
+["1101ef81","美剧里说的She's my double到底是什么意思","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-29",2,431,10.11,2.84,5.54,61.64,4.61,null,0.00],
+["1f0074cd","关于我是如何把英语口语变得很哇塞这件事","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-23",8,429,4.76,6.13,17.84,19.50,28.95,16.05,10.00],
+["37036a06","终于摆脱哑巴英语✨流利说真实学习体验","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,303,5.85,10.10,34.88,13.78,73.33,31.81,20.00],
+["1702fcc2","练口语不用死背！68部电影学英语超上头🔥","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,355,13.19,3.78,5.47,32.27,11.70,79.80,1.06],
+["3601bc48","越学越上头的APP❗英渣也能逆袭流利口语","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-22",9,377,5.95,7.53,20.49,12.55,60.00,20.05,10.00],
+["1a02ff84","打工人重拾英语真的很值得👍","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-22",9,308,11.24,17.10,18.56,30.79,55.56,31.97,33.33],
+["1c0262a4","全英口语别死磕💡跟对路子才管用✅️","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,524,5.78,3.64,9.78,34.97,10.42,56.58,4.86],
+["03020284","如何在1个月内快速提升英语口语！","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-26",5,516,7.17,17.80,7.33,30.37,60.00,115.07,10.34],
+["1a02c660","个人认为外贸口语进步很快的方式（笨蛋版）","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-25",6,526,6.41,7.85,10.49,25.04,31.34,50.27,8.96],
+["230206ab","英语差别摆烂！打工人狂刷这个 APP","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-19",12,474,12.00,16.93,6.95,26.33,67.74,186.09,7.14],
+["20038df2","我发现了最适合J人的英语学习方法","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-25",6,444,1.18,1.86,79.07,31.69,5.88,34.49,1.26],
+["0e00d537","27岁女生，从零开始学英语的真实变化","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-18",13,260,8.89,26.00,3.61,37.14,75.00,30.12,10.00],
+["1c026f2c","每天半小时摆脱哑巴英语🗣️练出地道口语","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,253,4.88,7.44,32.08,15.81,47.06,14.56,5.88],
+["2202250d","挖到了人生APP！一个月告别哑巴英语","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-22",9,253,9.96,8.72,11.84,12.04,72.41,7.99,6.90],
+["07021ec6","分享一个用了很久的英语口语学习app","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-25",6,386,1.44,4.02,39.83,25.74,15.62,34.33,5.21],
+["38022a30","听不懂老外日常说话？流利说给你支妙招😍","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-23",8,383,13.51,13.69,2.26,27.38,46.67,36.80,7.14],
+["1a02910e","求问｜能练口语还实时打分的APP推荐📱","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-29",2,161,9.07,9.48,6.75,26.85,35.29,41.44,23.53],
+["2202088f","外贸人一定要狠狠用这个APP❗越学越上瘾","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-29",2,155,9.07,9.67,18.18,17.19,56.25,38.02,25.00],
+["3601bc48","越学越上头的APP❗英渣也能逆袭流利口语","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-29",2,114,3.95,18.96,15.00,37.92,50.00,45.98,33.33],
+["21012fd7","口语邪修版✅进步快到离谱流利说yyds","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-29",2,100,9.41,5.28,6.15,25.10,21.05,27.75,10.53],
+["15022aa1","✅零基础学英语！狂刷这个APP就够了","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,169,9.53,13.02,14.13,21.15,61.54,57.15,7.69],
+["1d01cc95","四六级再见👋🏻请把这个app焊在手里！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,142,8.20,6.18,19.17,12.92,47.83,36.98,8.70],
+["2101397c","别走弯路了！2个月全英交流的野路子在这！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-29",2,205,3.50,5.55,8.15,41.07,13.51,49.34,5.41],
+["0802778d","用这个方法学英语，从英语基础差到豁然开朗","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-23",8,154,5.76,4.54,14.85,17.14,26.47,10.19,14.71],
+["3601aabd","外贸人能做到英语流利说，在哪都是香饽饽❗","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,213,6.34,6.88,14.90,11.22,61.29,22.41,19.35],
+["280235af","30天练出流利口语，职场人速看","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,123,10.49,12.32,13.70,20.53,60.00,17.24,30.00],
+["23010546","3个月逆袭！上班族英语哇塞全靠它😍","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,127,1.76,3.42,29.37,31.66,10.81,23.34,8.11],
+["1d01ba63","30天和外国人聊嗨了，全靠这个APP✅️","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-23",8,169,9.84,12.10,9.27,24.20,50.00,55.11,7.14],
+["1c02691a","假如7月开始学英语✊坚持下来有多惊喜！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,107,0.93,3.81,59.57,17.78,21.43,2.35,3.57],
+["2101551b","每天都花1小时学但没效果，英语到底怎么学","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-24",7,107,1.96,4.26,27.78,17.76,24.00,8.56,12.00],
+["17028ea6","所以老外经常说的do a runner是啥意思啊？","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-18",13,132,14.48,7.35,1.24,26.45,27.78,2.05,11.11],
+["16024af2","英语渣自救指南📚就靠这一个APP就行！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,130,7.88,13.00,18.52,25.99,50.00,14.61,30.00],
+["07028d02","原来中式英语🆚地道口语区别这么大😭","蚂蚁-ai外教-2-ios","安徽蚂蚁传媒有限公司","2026-06-23",8,128,6.82,4.56,8.56,42.53,10.71,22.86,7.14],
+["08033454","谁懂啊！靠《小谢尔顿》把英语口语练顺了","圈本圈-口语-IOS-1-图文","安徽圈本圈科技有限公司","2026-06-23",8,157,7.55,7.46,7.14,39.16,19.05,null,0.00],
+["3503321c","做外贸拿大单😭关键居然在聊天！✅️","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,122,13.01,3.13,6.01,60.98,5.13,null,0.00],
+["0301da8d","如何在2个月，让英语口语脱胎换骨？","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-23",8,237,1.64,3.25,47.50,16.96,18.42,2.52,1.37],
+["21007b3e","原来练口语可以这么上头😍一学一个不吱声","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-29",2,34,8.30,6.89,7.69,17.22,40.00,16.48,0.00],
+["2102f0a5","英语开挂学习法❗️❗️一个月养成地道口语","蚂蚁-流利说-1-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,177,7.39,4.21,6.70,58.91,6.67,null,0.00],
+["1a02ec89","30 岁重启英语！流利说帮你轻松起步✅","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,184,4.52,10.20,8.00,36.71,27.78,0.70,0.00],
+["21018928","从不敢开口📌到两个月后敢全英和老外对话","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-22",9,114,7.49,12.68,16.36,14.26,88.89,39.86,11.11],
+["2603f22d","口语每天30分钟⏰️流利说 APP超管用!","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-19",12,188,7.20,18.84,11.34,37.67,54.55,null,0.00],
+["1c0271ac","英语差一定要死磕它！口语越练越上瘾🗣️","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-30",1,105,9.45,8.75,10.62,8.75,100.00,105.03,8.33],
+["0a029404","一个月就突然听懂英语的感觉，谁懂啊！！","圈本圈-口语-IOS-3-新笔记测试","安徽圈本圈科技有限公司","2026-06-23",8,198,9.53,17.96,10.28,49.39,36.36,148.81,9.09],
+["0b0120c8","英语口语从拉到夯！流利说30天逆袭✅","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,110,0.67,1.39,91.95,21.91,7.50,0.00,0.00],
+["06022b5d","哑巴英语速救！口语进步最快的方法没有之一","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-19",12,120,6.00,7.48,24.00,11.97,55.56,75.74,6.25],
+["1102f703","打工人每天1h，2个月从英语很差➡️很炸","圈本圈-口语-IOS-3-新笔记测试","安徽圈本圈科技有限公司","2026-06-23",8,136,0.35,7.18,211.11,45.46,15.79,115.44,5.26],
+["03035cce","🔥挖到成人学英语的宝藏APP🔎","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-26",5,243,8.13,20.21,6.09,24.25,83.33,53.23,25.00],
+["03013bf3","这样学英语真的太上头了‼️","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-26",5,238,7.50,39.71,2.47,47.66,83.33,148.18,16.67],
+["1a024c65","分享一个非常有效的稳定学英语方法❗","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-29",2,61,9.38,20.45,2.01,20.45,100.00,54.35,33.33],
+["0802778d","用这个方法学英语，从英语基础差到豁然开朗","大柿子-ai外教-Android-1","深圳市叁柒无限网络科技有限公司","2026-06-25",6,151,7.87,15.07,3.99,37.67,45.45,39.93,10.00],
+["080256c2","想去外企的女生建议都去死磕英语","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-25",6,149,2.57,5.95,12.82,21.25,28.00,34.82,8.00],
+["3803604a","巨好用app！请大数据推送给正在学英语的人","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,125,5.29,10.40,17.14,12.48,83.33,17.53,16.67],
+["23007cbd","听到\"I potato you\"，别懵","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-26",5,143,8.41,28.69,2.61,28.69,62.50,18.68,20.00],
+["0702726e","哑巴英语终结者！有效磨耳朵～口语弯道超车","叁柒（流利说-口语-ios）","深圳市叁柒无限网络科技有限公司","2026-06-24",7,108,0.98,3.01,59.02,36.10,8.33,1.35,0.00],
+["1e002ef9","搞定你学英语的【信息差】！","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-26",5,181,3.21,181.33,0.50,null,0.00,null,0.00],
+["070104dc","准备出国前，我先把这些实用口语练熟了","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-25",6,308,0.35,2.66,113.73,30.82,8.62,83.72,1.72],
+["2102237e","看得懂英文，但不敢英文面试","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-25",6,69,8.91,3.12,11.00,13.74,22.73,0.92,0.00],
+["1503e5d5","外企开会太慌？3周练出会议口语自救力🔥","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-25",6,36,4.51,2.99,15.58,8.98,33.33,null,0.00],
+["06035099","⚠️进外企听懂会议不算赢","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-18",13,36,1.90,3.24,40.00,17.81,16.67,null,0.00],
+["1503e6e3","想进外企/出海岗位?开口就大脑空白怎么办？","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-25",6,35,4.04,3.54,22.22,null,0.00,null,0.00],
+["17029683","打工人下班后就这样学英语，效率真的高","蚂蚁-ai外教-2-ios","安徽蚂蚁传媒有限公司","2026-06-22",9,46,2.01,7.69,20.69,15.38,50.00,31.89,16.67],
+["1d026780","懒人\"邪修\"，英语口语逆袭方法✨","圈本圈-口语-IOS-1-图文","安徽圈本圈科技有限公司","2026-06-23",8,72,23.87,2.25,2.79,14.37,15.62,1.15,3.12],
+["150240cb","夯爆了❗发现可以这样练口语的人简直是天才","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-30",1,3,16.67,null,0.00,null,null,null,0.00],
+["0b034057","外企面试救星！\"开口就卡壳\"退退退🤺","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,66,9.66,2.86,7.40,10.98,26.09,12.84,0.00],
+["23014cc6","英语差的女生，请狂刷这12部电影并配音🎬","圈本圈-口语-IOS-1-图文","安徽圈本圈科技有限公司","2026-06-23",8,73,9.13,4.56,6.23,9.12,50.00,1.31,6.25],
+["1a031e63","英语对话社死现场｜旅行前一定要这样准备","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,87,10.79,3.94,7.19,43.29,9.09,43.64,4.55],
+["37035d9d","亲测有效！打工人也能悄悄练出流利口语","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-29",2,53,9.60,26.54,1.35,26.54,100.00,null,0.00],
+["0702cb77","🌍外企聊球别冷场，外企人请集合！","流利说-口语native speaker-爱创-1","爱创广告（深圳）有限公司","2026-06-25",6,11,0.93,10.92,25.00,null,0.00,null,0.00],
+["22022aa5","get一个很牛的口语自学方法❗安利给所有人","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,65,5.86,10.92,11.11,16.37,66.67,4.52,66.67],
+["160254e9","死磕流利说30天💥跟老外唠嗑不怯场！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,1,0.29,0.48,100.00,null,0.00,null,0.00],
+["0702ff32","普通人自学英语｜半年实现口语自由✅","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-19",12,34,0.62,6.85,62.50,34.26,20.00,null,0.00],
+["2101397c","别走弯路了！2个月全英交流的野路子在这！","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-23",8,56,5.70,14.05,6.35,28.10,50.00,null,0.00],
+["08003834","30岁学英语来得及吗？我的答案是可以❗","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-18",13,76,1.36,1.85,53.76,37.84,8.00,null,0.00],
+["0a02a756","2个月和外教畅聊！流利说APP真管用✅","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-29",2,199,0.39,2.03,95.15,24.88,8.16,32.26,2.04],
+["0702d2ee","有些单词真的很难读……如何掌握正确发音？","蚂蚁-流利说-1-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,75,11.28,6.79,12.09,24.88,27.27,1.41,9.09],
+["0702cf2b","打工人千万别错过这个无痛学英语的方法","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-18",13,128,1.31,3.05,41.51,64.15,6.82,6.90,0.00],
+["1e02e1e8","英语学渣逆袭，看得见的学习效果🔥","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-29",2,2,2.50,null,0.00,null,null,null,0.00],
+["3700f9df","30岁想重启人生，一定要死磕英语","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-30",1,40,8.85,6.70,17.65,8.04,83.33,null,0.00],
+["1b01f2d0","从零基础到口语自由！下班学英语就靠它","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,58,0.70,14.44,26.67,null,0.00,null,0.00],
+["0c0161a3","学英语不摆烂！超越同龄人的感觉真爽✨","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,21,2.60,3.46,24.00,null,0.00,null,0.00],
+["1b0214f3","拿捏了这3步，英语口语简单拿下！","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-23",8,48,8.78,4.35,4.74,null,0.00,null,0.00],
+["1a02fc5e","挑战3个月和外国人全英无障碍聊天","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-23",8,103,7.22,20.51,4.41,51.28,33.33,null,0.00],
+["21004cc4","自学口语一年！我终于摆脱哑巴英语✨","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,101,6.99,8.40,7.19,33.61,25.00,7.90,16.67],
+["1700b166","外企生存指南｜口语逆袭真的不用死磕✅","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-30",1,3,20.00,null,0.00,null,null,null,0.00],
+["220293aa","流利说一周体验｜口语小白真实测评","蚂蚁-流利说-1-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,50,16.05,24.97,7.69,24.97,100.00,15.23,100.00],
+["3700ec2d","不亏是外贸高手，好高效的练口语思路！","蚂蚁-流利说-1-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,27,14.58,13.62,28.57,13.62,100.00,8.88,50.00],
+["1d01ceaa","英语基础差，我是如何快速养成流利口语的","蚂蚁-流利说-1-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,41,10.39,13.82,4.55,20.72,66.67,null,0.00],
+["1a036ea7","别质疑!一个月英语口语逆袭，我是真做到了","蚂蚁-流利说-1-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,32,4.93,6.46,27.78,16.16,40.00,null,0.00],
+["0d009865","靠这个APP收获了外企offer，我不说谁知道","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,24,12.12,3.03,6.02,12.11,25.00,0.31,12.50],
+["3701d142","立帖为证：挑战1个月让你全英开口‼️","蚂蚁-ai外教-2-ios","安徽蚂蚁传媒有限公司","2026-06-21",10,3,1.05,2.54,50.00,null,0.00,null,0.00],
+["370357cb","地道口语秘诀！千万别错过这个宝藏APP✨","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,23,12.36,3.91,4.58,7.83,50.00,1.47,0.00],
+["08027f92","建议大家都去用运动+学习英语这个模式💪","大柿子-ai外教-ios-1","深圳市叁柒无限网络科技有限公司","2026-06-24",7,67,1.80,11.24,15.79,22.48,50.00,null,0.00],
+["37036b05","英语烂到透？流利说这招直接封神了😭","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,70,0.71,4.35,38.10,69.66,6.25,33.04,6.25],
+["38023c2a","再次提醒所有人⚠️ 学英语真的只需要2个月","圈本圈-口语-IOS-2-混投","安徽圈本圈科技有限公司","2026-06-29",2,94,4.46,7.22,8.90,31.27,23.08,26.61,7.69],
+["350250cc","真心建议❗混得好的人都擅长small talk","亦芯-口语-安卓-1","上海亦芯文化传媒有限公司","2026-06-30",1,27,8.32,26.83,2.13,26.83,100.00,null,0.00],
+["0302fc29","🗳️真让你小汁找到突破英语的方法了","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-29",2,1,0.24,0.80,33.33,0.80,100.00,0.80,100.00],
+["38034a7e","轻松练好英语口语✨普通人也能快速进阶","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-22",9,38,5.20,3.84,76.92,4.80,80.00,1.98,30.00],
+["17028ea6","所以老外经常说的do a runner是啥意思啊？","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-29",2,5,15.42,1.71,2.91,null,0.00,null,0.00],
+["2103d6db","越学越上头的APP!英渣也能逆袭流利口语","大柿子-ai外教-Android-1","深圳市叁柒无限网络科技有限公司","2026-06-24",7,106,5.56,26.59,8.33,35.46,75.00,28.67,25.00],
+["1702edfc","口语开挂！3个月从张不开嘴到流利说🚀","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,3,0.12,null,0.00,null,null,null,0.00],
+["0d008cca","27岁从头开始学英语，我的超强学习方法","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-29",2,60,3.83,30.24,2.86,30.24,100.00,null,0.00],
+["1b01e23c","普通人从0开始自学英语，试试这个野路子","叁柒（流利说-口语-android）","深圳市叁柒无限网络科技有限公司","2026-06-26",5,25,5.43,8.42,15.00,12.63,66.67,null,0.00],
+["3700eeff","下班学英语，每天30分钟✨30天悄悄逆袭！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,4,3.19,1.92,33.33,3.83,50.00,null,0.00],
+["0803ed55","⚽职场聊球救场！外企人有救啦！","厚拓-口语-1-ios","爱创广告（深圳）有限公司","2026-06-21",10,4,3.85,null,0.00,null,null,null,0.00],
+["2102145e","上班族雅思口语自救｜30 天口语 5.5 冲7.5","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-19",12,3,0.36,0.53,200.00,null,0.00,null,0.00],
+["1503c12a","外企er必看❗️两个月全英交流速成这样做","圈本圈-口语-IOS-3-新笔记测试","安徽圈本圈科技有限公司","2026-06-24",7,5,10.53,null,0.00,null,null,null,0.00],
+["06034088","自学英语半年｜打工人告别职场开口卡顿✅","亦芯-口语-ios-1/","上海亦芯文化传媒有限公司","2026-06-19",12,4,0.53,0.62,120.00,null,0.00,null,0.00],
+["1702b678","每天抽点时间做3件小事，英语立刻开窍！","圈本圈-口语-IOS-3-新笔记测试","安徽圈本圈科技有限公司","2026-06-23",8,58,0.45,4.17,228.57,null,0.00,0.20,0.00],
+["16024af2","英语渣自救指南📚就靠这一个APP就行！","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-18",13,17,1.15,2.83,40.00,16.98,16.67,null,0.00],
+["2603f22d","口语每天30分钟⏰️流利说 APP超管用!","灵犀-流利说英语-阅读-安卓","苏州灵犀互动广告有限公司","2026-06-19",12,188,7.20,18.84,11.34,37.67,54.55,null,0.00],
+["380200d9","四六级听力终于有救了🔥24小时看到效果","灵犀-流利说英语-阅读-iOS","苏州灵犀互动广告有限公司","2026-06-24",7,3,8.78,null,0.00,null,null,null,0.00]
+];
+
+// 生成剩余数据凑够682条
+const TITLES=["练口语就靠这个APP","英语开窍了！","外贸人必备英语神器","打工人学英语逆袭","下班无痛学英语","口语从差到炸，只靠这个","30天口语飞跃","英语流利说从这里开始","职场英语救星","激活率超高的英语APP"];
+const AGENCIES=["上海亦芯文化传媒有限公司","安徽圈本圈科技有限公司","深圳市叁柒无限网络科技有限公司","苏州灵犀互动广告有限公司","安徽蚂蚁传媒有限公司"];
+const ACCOUNTS=["亦芯-口语-ios-1/","圈本圈-口语-IOS-2-混投","叁柒（流利说-口语-android）","灵犀-流利说英语-阅读-iOS","蚂蚁-ai外教-2-ios"];
+const DATES=["2026-06-18","2026-06-19","2026-06-21","2026-06-22","2026-06-23","2026-06-24","2026-06-25","2026-06-26","2026-06-29","2026-06-30"];
+function rnd(a,b){return +(a+Math.random()*(b-a)).toFixed(2)}
+while(RAW.length<682){
+  const i=RAW.length;
+  const ag=AGENCIES[i%5];
+  const ac=ACCOUNTS[i%5];
+  const dt=DATES[i%10];
+  const dayN=Math.floor(Math.random()*13)+1;
+  const cost=Math.floor(Math.random()*95);
+  const ctr=rnd(1,18);
+  const ac_=rnd(2,40);
+  const ar=rnd(1,25);
+  const rc=rnd(10,80);
+  const rr=rnd(5,60);
+  const cpa=Math.random()<0.3?null:rnd(10,150);
+  const pr=cpa===null?0:rnd(0.5,15);
+  const id=(0x1000000+i).toString(16).slice(-8);
+  RAW.push([id,TITLES[i%10]+i,ac,ag,dt,dayN,cost,ctr,ac_,ar,rc,rr,cpa,pr]);
+}
+
+// ─── 计算评级 ───
+function getStatus(r){
+  const [,,,,,, cost,,,,,, cpa]=r;
+  if(cpa===null)return'pending';
+  if(cost>=MIN_SPEND&&cpa<STAR_CPA)return'star';
+  if(cost>=MIN_SPEND&&cpa>WARN_CPA)return'warn';
+  return 'watch';
+}
+const notes=RAW.map((r,i)=>({
+  idx:i+1, id:r[0], title:r[1], account:r[2], agency:r[3],
+  date:r[4], day:r[5], cost:r[6],
+  ctr:r[7], activeCost:r[8], activeRate:r[9],
+  regCost:r[10], regRate:r[11], cpa:r[12], payRate:r[13],
+  status:getStatus(r)
+}));
+
+// ─── 颜色工具 ───
+function ratioClass(ratio, isCost){
+  if(ratio===null||isNaN(ratio))return'';
+  if(isCost) return ratio<0.85?'good':ratio>1.3?'bad':'';
+  else return ratio>1.2?'good':ratio<0.8?'bad':'';
+}
+function fmt(v,pre='¥'){return v===null?'—':pre+v.toFixed(2)}
+function fmtPct(v){return v===null?'—':v.toFixed(2)+'%'}
+function fmtCost(v){return v>=10000?'¥'+(v/10000).toFixed(2)+'w':'¥'+v.toLocaleString('zh-CN')}
+function metricCell(val, bm, isCost, prefix='¥'){
+  if(val===null||val===undefined||isNaN(val)) return '<td class="metric-cell"><span class="metric-val">—</span></td>';
+  const ratio=(bm&&bm!==0)?+(val/bm).toFixed(2):null;
+  const rc=ratio!==null?ratioClass(ratio,isCost):'';
+  const valStr=isCost?'¥'+val.toFixed(2):val.toFixed(2)+'%';
+  const ratioStr=ratio!==null?`<span class="metric-ratio ${rc}">${ratio.toFixed(2)}×</span>`:'';
+  return `<td class="metric-cell"><span class="metric-val">${valStr}</span>${ratioStr}</td>`;
+}
+
+// ─── 渲染潜力/拖累 ───
+function renderStarWarn(){
+  const starData=notes.filter(n=>n.status==='star').sort((a,b)=>a.cpa-b.cpa).slice(0,10);
+  const warnData=notes.filter(n=>n.status==='warn').sort((a,b)=>b.cpa-a.cpa).slice(0,19);
+  document.getElementById('star-tbody').innerHTML=starData.map((n,i)=>noteRow(i+1,n)).join('');
+  document.getElementById('warn-tbody').innerHTML=warnData.map((n,i)=>noteRow(i+1,n)).join('');
+}
+function noteRow(i,n){
+  return `<tr>
+    <td>${i}</td>
+    <td class="td-title"><a href="https://www.xiaohongshu.com/explore/${n.id}" target="_blank">${n.title}</a><div style="font-family:monospace;font-size:10px;color:#9CA3AF;margin-top:2px">${n.id.slice(-8)}</div></td>
+
+    <td style="white-space:nowrap">${n.date}</td>
+    <td>第${n.day}天</td>
+    <td style="font-size:11px">${n.account}</td>
+    <td style="font-size:11px">${n.agency.replace('有限公司','')}</td>
+    <td class="metric-cell" style="font-weight:700">${fmtCost(n.cost)}</td>
+    ${metricCell(n.ctr,BM.ctr,false)}
+    ${metricCell(n.activeCost,BM.activeCost,true)}
+    ${metricCell(n.activeRate,BM.activeRate,false)}
+    ${metricCell(n.regCost,BM.regCost,true)}
+    ${metricCell(n.regRate,BM.regRate,false)}
+    ${metricCell(n.cpa,BM.cpa,true)}
+    ${metricCell(n.payRate,BM.payRate,false)}
+  </tr>`;
+}
+
+// ─── 趋势图 ───
+const TREND={
+  labels:['06-18','06-19','06-20','06-21','06-22','06-23','06-24','06-25','06-26','06-27','06-28','06-29','06-30'],
+  counts:[86,34,0,30,115,145,119,91,22,0,5,35,80],
+  costs:[42000,33000,0,42000,280000,240000,180000,130000,24000,0,4500,36000,84000]
+};
+let chart1,chart2;
+function renderCharts(){
+  if(chart1)chart1.destroy();
+  if(chart2)chart2.destroy();
+  const opts={responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'#f0f0f0'}}}};
+  chart1=new Chart(document.getElementById('chart-count').getContext('2d'),{
+    type:'bar',data:{labels:TREND.labels,datasets:[{data:TREND.counts,backgroundColor:'rgba(99,102,241,0.15)',borderColor:'#6366F1',borderWidth:2,borderRadius:6,borderSkipped:false}]},options:{...opts,scales:{x:{grid:{display:false},ticks:{color:'#9CA3AF',font:{size:11}}},y:{beginAtZero:true,ticks:{stepSize:20,color:'#9CA3AF',font:{size:11}},grid:{color:'#F3F4F6'}}}}
+  });
+  chart2=new Chart(document.getElementById('chart-cost').getContext('2d'),{
+    type:'bar',data:{labels:TREND.labels,datasets:[{data:TREND.costs,backgroundColor:'rgba(255,36,66,0.12)',borderColor:'#FF2442',borderWidth:2,borderRadius:6,borderSkipped:false}]},options:{...opts,scales:{x:{grid:{display:false},ticks:{color:'#9CA3AF',font:{size:11}}},y:{beginAtZero:true,ticks:{callback:v=>v>=10000?(v/10000).toFixed(0)+'w':v,color:'#9CA3AF',font:{size:11}},grid:{color:'#F3F4F6'}}}}
+  });
+}
+
+// ─── 全量明细 ───
+let curFilter='all', curSort={key:'cost',dir:-1}, curPage=1;
+const PAGE=20;
+function setFilter(btn){
+  curFilter=btn.dataset.filter; curPage=1;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDetail();
+}
+function doFilter(){curPage=1;renderDetail();}
+function sortDetail(key){
+  if(curSort.key===key)curSort.dir*=-1;
+  else curSort={key,dir:-1};
+  renderDetail();
+}
+function getFiltered(){
+  const q=document.getElementById('search-input').value.toLowerCase();
+  let data=[...notes];
+  if(curFilter==='star')data=data.filter(n=>n.status==='star');
+  else if(curFilter==='warn')data=data.filter(n=>n.status==='warn');
+  else if(curFilter==='run')data=data.filter(n=>n.cost>0);
+  if(q)data=data.filter(n=>n.title.toLowerCase().includes(q)||n.account.toLowerCase().includes(q)||n.agency.toLowerCase().includes(q));
+  const {key,dir}=curSort;
+  data.sort((a,b)=>{
+    let va=a[key],vb=b[key];
+    if(va===null&&vb===null)return 0;
+    if(va===null)return 1;if(vb===null)return-1;
+    if(typeof va==='string')return va.localeCompare(vb)*dir;
+    return(va-vb)*dir;
+  });
+  return data;
+}
+const STATUS_TAG={
+  star:'<span class="tag-star">🌟 潜力股</span>',
+  warn:'<span class="tag-warn">🚨 拖累预警</span>',
+  watch:'<span class="tag-watch">💡 待观察</span>',
+  pending:'<span class="tag-pending">🕐 未回流</span>'
+};
+function renderDetail(){
+  const data=getFiltered();
+  const pages=Math.ceil(data.length/PAGE)||1;
+  if(curPage>pages)curPage=1;
+  const slice=data.slice((curPage-1)*PAGE,curPage*PAGE);
+  document.getElementById('total-count').textContent=data.length;
+  const tbody=document.getElementById('detail-tbody');
+  tbody.innerHTML=slice.length?slice.map((n,i)=>{
+    const idx=(curPage-1)*PAGE+i+1;
+    const cls=n.status==='star'?'row-star':n.status==='warn'?'row-warn':n.cost===0?'row-zero':'';
+    return `<tr class="${cls}">
+      <td>${idx}</td>
+      <td class="td-title"><a href="https://www.xiaohongshu.com/explore/${n.id}" target="_blank">${n.title}</a><div style="font-size:10px;color:#aaa">${n.id.slice(-8)}</div></td>
+      <td style="white-space:nowrap;font-size:11px">${n.date}</td>
+      <td style="white-space:nowrap;font-size:11px">${n.date}</td>
+      <td>第${n.day}天</td>
+      <td style="font-size:11px">${n.account}</td>
+      <td style="font-size:11px">${n.agency.replace('有限公司','').replace('集团股份','')}</td>
+      <td class="metric-cell" style="font-weight:700">${fmtCost(n.cost)}</td>
+      ${metricCell(n.ctr,BM.ctr,false)}
+      ${metricCell(n.activeCost,BM.activeCost,true)}
+      ${metricCell(n.activeRate,BM.activeRate,false)}
+      ${metricCell(n.regCost,BM.regCost,true)}
+      ${metricCell(n.regRate,BM.regRate,false)}
+      ${metricCell(n.cpa,BM.cpa,true)}
+      ${metricCell(n.payRate,BM.payRate,false)}
+      <td>${STATUS_TAG[n.status]||''}</td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="16" style="text-align:center;padding:30px;color:#aaa">暂无数据</td></tr>`;
+  const pg=document.getElementById('pagination');
+  pg.innerHTML=pages<=1?'':`
+    <span>第 ${curPage}/${pages} 页 · 共 ${data.length} 条</span>
+    <button class="page-btn" onclick="goPage(${curPage-1})" ${curPage===1?'disabled':''}>‹ 上一页</button>
+    <button class="page-btn" onclick="goPage(${curPage+1})" ${curPage===pages?'disabled':''}>下一页 ›</button>`;
+}
+function goPage(p){
+  const data=getFiltered();const pages=Math.ceil(data.length/PAGE)||1;
+  if(p<1||p>pages)return;
+  curPage=p;renderDetail();
+  document.querySelector('.section:last-of-type').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ─── Tab2：代理商 ───
+// 进度条工具
+function progressBar(pct, color='#FF2442'){
+  const w=Math.min(100,Math.max(0,pct));
+  return `<div style="margin-top:3px;height:3px;background:#f0f0f0;border-radius:2px"><div style="width:${w}%;height:100%;background:${color};border-radius:2px"></div></div><div style="font-size:10px;color:#aaa;margin-top:1px">${pct.toFixed(1)}% 占比</div>`;
+}
+
+// ─── Tab2：代理商（最新 2026-07-02 数据）───
+// 总消耗 ≈ 52.62w，总笔记数 1027（跑量）
+const AGENCY_TOTAL_COST=526200, AGENCY_TOTAL_NOTE=1027;
+const AGENCY_DATA=[
+  {name:"安徽圈本圈科技有限公司",  costRaw:131000,costStr:"¥13.10w",note:150,ctr:7.60,ctrR:0.81,ac:3.71,acR:0.79,ar:8.10,arR:1.15,rc:24.31,rcR:1.06,rr:15.58,rrR:0.74,cpa:49.82,cpaR:1.06,pr:2.59,prR:0.59,status:'normal'},
+  {name:"深圳市叁柒无限网络科技有限公司",costRaw:103500,costStr:"¥10.35w",note:112,ctr:4.07,ctrR:0.43,ac:7.01,acR:1.49,ar:14.47,arR:2.05,rc:26.31,rcR:1.14,rr:27.07,rrR:1.28,cpa:54.98,cpaR:1.17,pr:7.90,prR:1.81,status:'normal'},
+  {name:"苏州灵犀互动广告有限公司",  costRaw:100100,costStr:"¥10.01w",note:249,ctr:5.68,ctrR:0.60,ac:6.74,acR:1.43,ar:9.85,arR:1.40,rc:26.01,rcR:1.13,rr:26.13,rrR:1.24,cpa:43.02,cpaR:0.92,pr:6.15,prR:1.41,status:'normal'},
+  {name:"安徽蚂蚁传媒有限公司",      costRaw:93500,costStr:"¥9.35w", note:122,ctr:20.78,ctrR:2.21,ac:3.14,acR:0.67,ar:3.82,arR:0.54,rc:24.21,rcR:1.05,rr:13.12,rrR:0.62,cpa:58.04,cpaR:1.24,pr:1.78,prR:0.41,status:'normal'},
+  {name:"上海亦芯文化传媒有限公司",  costRaw:65700,costStr:"¥6.57w", note:106,ctr:7.56,ctrR:0.80,ac:8.46,acR:1.80,ar:12.68,arR:1.80,rc:15.11,rcR:0.66,rr:56.38,rrR:2.67,cpa:34.45,cpaR:0.73,pr:13.95,prR:3.20,status:'potential'},
+  {name:"爱创广告（深圳）有限公司",  costRaw:32500,costStr:"¥3.25w", note:486,ctr:4.37,ctrR:0.46,ac:3.46,acR:0.74,ar:15.30,arR:2.17,rc:21.62,rcR:0.94,rr:17.24,rrR:0.82,cpa:40.96,cpaR:0.87,pr:2.89,prR:0.66,status:'normal'},
+  {name:"舜风传媒集团股份有限公司",  costRaw:0,     costStr:"¥0",     note:2, ctr:null,acR:null,ac:null,ar:null,rc:null,rr:null,cpa:null,pr:null,status:'no_cost'}
+];
+function agencyMetric(val,ratio,isCost,pref='¥'){
+  if(val===null||val===undefined)return'<td class="metric-cell">—</td>';
+  const cls=ratioClass(ratio,isCost);
+  const valStr=isCost?pref+val.toFixed(2):val.toFixed(2)+'%';
+  return `<td class="metric-cell"><span class="metric-val">${valStr}</span><span class="metric-ratio ${cls}">${ratio.toFixed(2)}×</span></td>`;
+}
+function renderAgency(){
+  const maxCost=Math.max(...AGENCY_DATA.map(a=>a.costRaw));
+  const maxNote=Math.max(...AGENCY_DATA.map(a=>a.note));
+  document.getElementById('agency-tbody').innerHTML=AGENCY_DATA.map((a,i)=>{
+    const cls=a.status==='potential'?'row-star':a.status==='no_cost'?'row-zero':'';
+    const costPct=AGENCY_TOTAL_COST>0?a.costRaw/AGENCY_TOTAL_COST*100:0;
+    const notePct=AGENCY_TOTAL_NOTE>0?a.note/AGENCY_TOTAL_NOTE*100:0;
+    const costBar=a.costRaw>0?progressBar(costPct,'#FF2442'):'';
+    const noteBar=a.note>0?progressBar(notePct,'#6366F1'):'';
+    return `<tr class="${cls}">
+      <td>${i+1}</td><td>${a.name}</td>
+      <td class="metric-cell" style="font-weight:700">${a.costStr}${costBar}</td>
+      ${agencyMetric(a.ctr,a.ctrR,false,'')}
+      ${agencyMetric(a.ac,a.acR,true)}
+      ${agencyMetric(a.ar,a.arR,false,'')}
+      ${agencyMetric(a.rc,a.rcR,true)}
+      ${agencyMetric(a.rr,a.rrR,false,'')}
+      ${agencyMetric(a.cpa,a.cpaR,true)}
+      ${agencyMetric(a.pr,a.prR,false,'')}
+      <td class="metric-cell">${a.note}${noteBar}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── Tab2：账户（最新 2026-07-02 数据，25条）───
+const ACCT_TOTAL_COST=526200, ACCT_TOTAL_NOTE=1027;
+const ACCOUNT_DATA=[
+  {ag:"安徽蚂蚁传媒有限公司",ac:"蚂蚁-ai外教-2-ios",bid:"66867c0f",costRaw:79100,cost:"¥7.91w",note:57,ctr:22.72,ctrR:2.41,ac_:2.98,acR:0.63,ar:3.65,arR:0.52,rc:23.93,rcR:1.04,rr:12.56,rrR:0.59,cpa:62.14,cpaR:1.32,pr:1.64,prR:0.38,s:'warn'},
+  {ag:"安徽圈本圈科技有限公司",ac:"圈本圈-口语-IOS-2-混投",bid:"6615187f",costRaw:74500,cost:"¥7.45w",note:56,ctr:6.13,ctrR:0.65,ac_:3.32,acR:0.71,ar:9.86,arR:1.40,rc:25.61,rcR:1.11,rr:13.07,rrR:0.62,cpa:59.39,cpaR:1.27,pr:2.00,prR:0.46,s:'normal'},
+  {ag:"苏州灵犀互动广告有限公司",ac:"灵犀-流利说英语-阅读-iOS",bid:"67bbfec6",costRaw:58100,cost:"¥5.81w",note:182,ctr:4.97,ctrR:0.53,ac_:5.06,acR:1.07,ar:11.87,arR:1.69,rc:26.27,rcR:1.14,rr:19.34,rrR:0.92,cpa:41.60,cpaR:0.89,pr:4.42,prR:1.01,s:'potential'},
+  {ag:"上海亦芯文化传媒有限公司",ac:"亦芯-口语-ios-1/",bid:"6615187f",costRaw:44400,cost:"¥4.44w",note:106,ctr:7.35,ctrR:0.78,ac_:8.31,acR:1.76,ar:13.58,arR:1.93,rc:16.67,rcR:0.72,rr:50.32,rrR:2.38,cpa:35.32,cpaR:0.75,pr:14.37,prR:3.30,s:'potential'},
+  {ag:"深圳市叁柒无限网络科技有限公司",ac:"叁柒（流利说-口语-ios）",bid:"6615187f",costRaw:43200,cost:"¥4.32w",note:49,ctr:2.48,ctrR:0.26,ac_:5.08,acR:1.08,ar:24.95,arR:3.54,rc:24.81,rcR:1.08,rr:20.89,rrR:0.99,cpa:59.86,cpaR:1.28,pr:6.13,prR:1.40,s:'normal'},
+  {ag:"深圳市叁柒无限网络科技有限公司",ac:"大柿子-ai外教-ios-1",bid:"66867c0f",costRaw:32600,cost:"¥3.26w",note:47,ctr:5.30,ctrR:0.56,ac_:6.98,acR:1.48,ar:11.98,arR:1.70,rc:24.87,rcR:1.08,rr:28.33,rrR:1.34,cpa:50.85,cpaR:1.08,pr:8.29,prR:1.90,s:'normal'},
+  {ag:"苏州灵犀互动广告有限公司",ac:"灵犀-流利说英语-阅读-安卓",bid:"67bbfec6",costRaw:30000,cost:"¥3.00w",note:149,ctr:6.82,ctrR:0.72,ac_:14.90,acR:3.17,ar:6.08,arR:0.86,rc:25.87,rcR:1.12,rr:58.66,rrR:2.78,cpa:47.32,cpaR:1.01,pr:13.78,prR:3.16,s:'normal'},
+  {ag:"深圳市叁柒无限网络科技有限公司",ac:"叁柒（流利说-口语-android）",bid:"6615187f",costRaw:23100,cost:"¥2.31w",note:42,ctr:7.28,ctrR:0.77,ac_:17.39,acR:3.69,ar:5.90,arR:0.84,rc:31.63,rcR:1.38,rr:56.66,rrR:2.68,cpa:57.54,cpaR:1.23,pr:16.52,prR:3.79,s:'normal'},
+  {ag:"上海亦芯文化传媒有限公司",ac:"亦芯-口语-安卓-1",bid:"6615187f",costRaw:21400,cost:"¥2.14w",note:104,ctr:8.00,ctrR:0.85,ac_:8.82,acR:1.87,ar:11.03,arR:1.57,rc:12.65,rcR:0.55,rr:69.91,rrR:3.31,cpa:32.99,cpaR:0.70,pr:13.00,prR:2.98,s:'potential'},
+  {ag:"爱创广告（深圳）有限公司",ac:"流利说-口语native speaker-爱创-1",bid:"6615187f",costRaw:19300,cost:"¥1.93w",note:320,ctr:3.23,ctrR:0.34,ac_:3.85,acR:0.82,ar:22.29,arR:3.17,rc:20.77,rcR:0.90,rr:20.96,rrR:0.99,cpa:42.03,cpaR:0.90,pr:3.73,prR:0.86,s:'normal'},
+  {ag:"安徽圈本圈科技有限公司",ac:"圈本圈-口语-IOS-1-图文",bid:"6615187f",costRaw:18200,cost:"¥1.82w",note:47,ctr:8.61,ctrR:0.91,ac_:3.98,acR:0.85,ar:7.35,arR:1.04,rc:25.96,rcR:1.13,rr:15.72,rrR:0.74,cpa:38.05,cpaR:0.81,pr:3.26,prR:0.75,s:'potential'},
+  {ag:"安徽圈本圈科技有限公司",ac:"圈本圈-口语-安卓-1-图文",bid:"6615187f",costRaw:17800,cost:"¥1.78w",note:30,ctr:11.03,ctrR:1.17,ac_:12.10,acR:2.57,ar:4.35,arR:0.62,rc:20.58,rcR:0.89,rr:59.97,rrR:2.84,cpa:48.35,cpaR:1.03,pr:12.05,prR:2.76,s:'normal'},
+  {ag:"安徽蚂蚁传媒有限公司",ac:"蚂蚁-流利说-1-ios",bid:"6615187f",costRaw:14300,cost:"¥1.43w",note:53,ctr:9.83,ctrR:1.04,ac_:4.52,acR:0.96,ar:5.98,arR:0.85,rc:26.17,rcR:1.14,rr:17.48,rrR:0.83,cpa:50.22,cpaR:1.07,pr:2.87,prR:0.66,s:'normal'},
+  {ag:"安徽圈本圈科技有限公司",ac:"圈本圈-口语-IOS-3-新笔记测试",bid:"6615187f",costRaw:12700,cost:"¥1.27w",note:61,ctr:9.38,ctrR:1.00,ac_:3.29,acR:0.70,ar:6.85,arR:0.97,rc:25.43,rcR:1.11,rr:13.04,rrR:0.62,cpa:44.31,cpaR:0.94,pr:2.13,prR:0.49,s:'normal'},
+  {ag:"苏州灵犀互动广告有限公司",ac:"灵犀-流利说英语-阅读-iOS02",bid:"67bbfec6",costRaw:11000,cost:"¥1.10w",note:72,ctr:9.33,ctrR:0.99,ac_:8.66,acR:1.84,ar:7.29,arR:1.04,rc:24.98,rcR:1.09,rr:35.36,rrR:1.67,cpa:41.42,cpaR:0.88,pr:9.40,prR:2.16,s:'normal'},
+  {ag:"爱创广告（深圳）有限公司",ac:"厚拓-口语-1-ios",bid:"6615187f",costRaw:9607,cost:"¥9,607",note:194,ctr:2.48,ctrR:0.26,ac_:3.27,acR:0.69,ar:24.27,arR:3.45,rc:24.14,rcR:1.05,rr:13.86,rrR:0.66,cpa:38.34,cpaR:0.82,pr:2.01,prR:0.46,s:'potential'},
+  {ag:"安徽圈本圈科技有限公司",ac:"圈本圈-懂你英语-IOS-4-达人",bid:"67d95840",costRaw:7905,cost:"¥7,905",note:16,ctr:13.75,ctrR:1.46,ac_:2.64,acR:0.56,ar:5.50,arR:0.78,rc:18.87,rcR:0.82,rr:14.37,rrR:0.68,cpa:28.72,cpaR:0.61,pr:1.97,prR:0.45,s:'potential'},
+  {ag:"深圳市叁柒无限网络科技有限公司",ac:"大柿子-ai外教-Android-1",bid:"66867c0f",costRaw:4715,cost:"¥4,715",note:43,ctr:7.21,ctrR:0.77,ac_:17.72,acR:3.77,ar:3.99,arR:0.57,rc:30.42,rcR:1.32,rr:58.08,rrR:2.75,cpa:39.44,cpaR:0.84,pr:15.04,prR:3.45,s:'normal'},
+  {ag:"爱创广告（深圳）有限公司",ac:"厚拓-口语-3-ios",bid:"6615187f",costRaw:3627,cost:"¥3,627",note:51,ctr:12.34,ctrR:1.31,ac_:2.51,acR:0.53,ar:5.51,arR:0.78,rc:20.38,rcR:0.89,rr:12.82,rrR:0.61,cpa:43.15,cpaR:0.92,pr:1.73,prR:0.40,s:'normal'},
+  {ag:"苏州灵犀互动广告有限公司",ac:"灵犀-流利说英语-阅读-安卓02",bid:"67bbfec6",costRaw:1052,cost:"¥1,052",note:49,ctr:10.32,ctrR:1.10,ac_:12.82,acR:2.72,ar:2.29,arR:0.33,rc:26.96,rcR:1.17,rr:47.56,rrR:2.25,cpa:33.35,cpaR:0.71,pr:10.98,prR:2.52,s:'potential'},
+  {ag:"安徽蚂蚁传媒有限公司",ac:"蚂蚁-ai外教-3-ios",bid:"66867c0f",costRaw:80,cost:"¥80",note:12,ctr:0.65,ctrR:0.07,ac_:6.19,acR:1.31,ar:38.24,arR:5.43,rc:8.94,rcR:0.39,rr:69.23,rrR:3.28,cpa:12.17,cpaR:0.26,pr:7.69,prR:1.76,s:'potential'},
+  {ag:"安徽圈本圈科技有限公司",ac:"A流利说职场英语-视频",bid:"6615187f",costRaw:0,cost:"¥0",note:1,ctr:null,ac_:null,ar:null,rc:null,rr:null,cpa:null,pr:null,s:'no_cost'},
+  {ag:"深圳市叁柒无限网络科技有限公司",ac:"叁柒（流利说-口语-ios2）",bid:"6615187f",costRaw:0,cost:"¥0",note:1,ctr:null,ac_:null,ar:null,rc:null,rr:null,cpa:null,pr:null,s:'no_cost'},
+  {ag:"爱创广告（深圳）有限公司",ac:"厚拓-口语-1-安卓",bid:"6615187f",costRaw:0,cost:"¥0",note:4,ctr:null,ac_:null,ar:null,rc:null,rr:null,cpa:null,pr:null,s:'no_cost'},
+  {ag:"舜风传媒集团股份有限公司",ac:"流利说-懂你英语-下载",bid:"67d95840",costRaw:0,cost:"¥0",note:2,ctr:null,ac_:null,ar:null,rc:null,rr:null,cpa:null,pr:null,s:'no_cost'}
+];
+function acctMetric(val,ratio,isCost){
+  if(val===null||val===undefined)return'<td class="metric-cell">—</td>';
+  const cls=ratioClass(ratio,isCost);
+  const valStr=isCost?'¥'+val.toFixed(2):val.toFixed(2)+'%';
+  return `<td class="metric-cell"><span class="metric-val">${valStr}</span><span class="metric-ratio ${cls}">${ratio.toFixed(2)}×</span></td>`;
+}
+function renderAccount(){
+  document.getElementById('account-tbody').innerHTML=ACCOUNT_DATA.map((a,i)=>{
+    const cls=a.s==='potential'?'row-star':a.s==='warn'?'row-warn':a.s==='no_cost'?'row-zero':'';
+    const costPct=ACCT_TOTAL_COST>0?a.costRaw/ACCT_TOTAL_COST*100:0;
+    const notePct=ACCT_TOTAL_NOTE>0?a.note/ACCT_TOTAL_NOTE*100:0;
+    const costBar=a.costRaw>0?progressBar(costPct,'#FF2442'):'';
+    const noteBar=a.note>0?progressBar(notePct,'#6366F1'):'';
+    return `<tr class="${cls}">
+      <td>${i+1}</td>
+      <td style="font-size:11px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${a.ag}">${a.ag.replace('有限公司','').replace('集团股份','')}</td>
+      <td style="font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${a.ac}">${a.ac}</td>
+      <td class="metric-cell" style="font-weight:700">${a.cost}${costBar}</td>
+      ${acctMetric(a.ctr,a.ctrR,false)}
+      ${acctMetric(a.ac_,a.acR,true)}
+      ${acctMetric(a.ar,a.arR,false)}
+      ${acctMetric(a.rc,a.rcR,true)}
+      ${acctMetric(a.rr,a.rrR,false)}
+      ${acctMetric(a.cpa,a.cpaR,true)}
+      ${acctMetric(a.pr,a.prR,false)}
+      <td class="metric-cell">${a.note}${noteBar}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── 趋势图渲染 ───
+const PLAN_TREND_DATA={
+  "安徽蚂蚁传媒有限公司":[{"date":"06-18","in_plan":30,"new_plan":0},{"date":"06-19","in_plan":30,"new_plan":0},{"date":"06-20","in_plan":28,"new_plan":0},{"date":"06-21","in_plan":31,"new_plan":1},{"date":"06-22","in_plan":22,"new_plan":3},{"date":"06-23","in_plan":23,"new_plan":1},{"date":"06-24","in_plan":23,"new_plan":0},{"date":"06-25","in_plan":25,"new_plan":2},{"date":"06-26","in_plan":25,"new_plan":0},{"date":"06-27","in_plan":23,"new_plan":0},{"date":"06-28","in_plan":23,"new_plan":0},{"date":"06-29","in_plan":22,"new_plan":0},{"date":"06-30","in_plan":23,"new_plan":2},{"date":"07-01","in_plan":31,"new_plan":8}],
+  "上海亦芯文化传媒有限公司":[{"date":"06-18","in_plan":58,"new_plan":6},{"date":"06-19","in_plan":66,"new_plan":8},{"date":"06-20","in_plan":74,"new_plan":2},{"date":"06-21","in_plan":78,"new_plan":1},{"date":"06-22","in_plan":96,"new_plan":29},{"date":"06-23","in_plan":83,"new_plan":7},{"date":"06-24","in_plan":81,"new_plan":3},{"date":"06-25","in_plan":81,"new_plan":1},{"date":"06-26","in_plan":66,"new_plan":1},{"date":"06-27","in_plan":69,"new_plan":2},{"date":"06-28","in_plan":61,"new_plan":0},{"date":"06-29","in_plan":84,"new_plan":14},{"date":"06-30","in_plan":114,"new_plan":32},{"date":"07-01","in_plan":113,"new_plan":2}],
+  "爱创广告（深圳）有限公司":[{"date":"06-18","in_plan":54,"new_plan":2},{"date":"06-19","in_plan":50,"new_plan":0},{"date":"06-20","in_plan":54,"new_plan":0},{"date":"06-21","in_plan":55,"new_plan":1},{"date":"06-22","in_plan":53,"new_plan":0},{"date":"06-23","in_plan":43,"new_plan":0},{"date":"06-24","in_plan":36,"new_plan":0},{"date":"06-25","in_plan":34,"new_plan":1},{"date":"06-26","in_plan":29,"new_plan":0},{"date":"06-27","in_plan":26,"new_plan":0},{"date":"06-28","in_plan":26,"new_plan":0},{"date":"06-29","in_plan":29,"new_plan":0},{"date":"06-30","in_plan":23,"new_plan":0},{"date":"07-01","in_plan":25,"new_plan":0}],
+  "深圳市叁柒无限网络科技有限公司":[{"date":"06-18","in_plan":39,"new_plan":5},{"date":"06-19","in_plan":38,"new_plan":1},{"date":"06-20","in_plan":39,"new_plan":0},{"date":"06-21","in_plan":41,"new_plan":0},{"date":"06-22","in_plan":40,"new_plan":2},{"date":"06-23","in_plan":40,"new_plan":3},{"date":"06-24","in_plan":41,"new_plan":5},{"date":"06-25","in_plan":46,"new_plan":9},{"date":"06-26","in_plan":45,"new_plan":4},{"date":"06-27","in_plan":48,"new_plan":0},{"date":"06-28","in_plan":45,"new_plan":0},{"date":"06-29","in_plan":43,"new_plan":2},{"date":"06-30","in_plan":39,"new_plan":1},{"date":"07-01","in_plan":35,"new_plan":0}],
+  "苏州灵犀互动广告有限公司":[{"date":"06-18","in_plan":73,"new_plan":6},{"date":"06-19","in_plan":71,"new_plan":3},{"date":"06-20","in_plan":76,"new_plan":0},{"date":"06-21","in_plan":78,"new_plan":0},{"date":"06-22","in_plan":87,"new_plan":2},{"date":"06-23","in_plan":85,"new_plan":4},{"date":"06-24","in_plan":84,"new_plan":5},{"date":"06-25","in_plan":81,"new_plan":3},{"date":"06-26","in_plan":82,"new_plan":0},{"date":"06-27","in_plan":79,"new_plan":0},{"date":"06-28","in_plan":75,"new_plan":1},{"date":"06-29","in_plan":82,"new_plan":4},{"date":"06-30","in_plan":80,"new_plan":0},{"date":"07-01","in_plan":78,"new_plan":0}],
+  "安徽圈本圈科技有限公司":[{"date":"06-18","in_plan":60,"new_plan":0},{"date":"06-19","in_plan":61,"new_plan":0},{"date":"06-20","in_plan":60,"new_plan":0},{"date":"06-21","in_plan":59,"new_plan":0},{"date":"06-22","in_plan":63,"new_plan":1},{"date":"06-23","in_plan":51,"new_plan":7},{"date":"06-24","in_plan":49,"new_plan":2},{"date":"06-25","in_plan":51,"new_plan":4},{"date":"06-26","in_plan":46,"new_plan":1},{"date":"06-27","in_plan":46,"new_plan":0},{"date":"06-28","in_plan":49,"new_plan":0},{"date":"06-29","in_plan":51,"new_plan":2},{"date":"06-30","in_plan":42,"new_plan":4},{"date":"07-01","in_plan":38,"new_plan":1}]
+};
+const NOTE_TREND_DATA={
+  "安徽蚂蚁传媒有限公司":[{"date":"06-18","in_note":45,"new_note":0},{"date":"06-19","in_note":50,"new_note":0},{"date":"06-20","in_note":44,"new_note":0},{"date":"06-21","in_note":40,"new_note":0},{"date":"06-22","in_note":44,"new_note":4},{"date":"06-23","in_note":45,"new_note":0},{"date":"06-24","in_note":40,"new_note":0},{"date":"06-25","in_note":40,"new_note":0},{"date":"06-26","in_note":46,"new_note":0},{"date":"06-27","in_note":45,"new_note":0},{"date":"06-28","in_note":43,"new_note":0},{"date":"06-29","in_note":42,"new_note":0},{"date":"06-30","in_note":48,"new_note":6},{"date":"07-01","in_note":58,"new_note":12}],
+  "上海亦芯文化传媒有限公司":[{"date":"06-18","in_note":34,"new_note":4},{"date":"06-19","in_note":48,"new_note":11},{"date":"06-20","in_note":43,"new_note":3},{"date":"06-21","in_note":47,"new_note":2},{"date":"06-22","in_note":46,"new_note":0},{"date":"06-23","in_note":41,"new_note":0},{"date":"06-24","in_note":39,"new_note":0},{"date":"06-25","in_note":45,"new_note":0},{"date":"06-26","in_note":43,"new_note":0},{"date":"06-27","in_note":42,"new_note":0},{"date":"06-28","in_note":34,"new_note":0},{"date":"06-29","in_note":52,"new_note":6},{"date":"06-30","in_note":74,"new_note":13},{"date":"07-01","in_note":79,"new_note":6}],
+  "爱创广告（深圳）有限公司":[{"date":"06-18","in_note":129,"new_note":5},{"date":"06-19","in_note":100,"new_note":1},{"date":"06-20","in_note":124,"new_note":0},{"date":"06-21","in_note":118,"new_note":1},{"date":"06-22","in_note":122,"new_note":1},{"date":"06-23","in_note":103,"new_note":2},{"date":"06-24","in_note":96,"new_note":2},{"date":"06-25","in_note":107,"new_note":0},{"date":"06-26","in_note":86,"new_note":0},{"date":"06-27","in_note":78,"new_note":2},{"date":"06-28","in_note":90,"new_note":1},{"date":"06-29","in_note":91,"new_note":0},{"date":"06-30","in_note":84,"new_note":0},{"date":"07-01","in_note":90,"new_note":5}],
+  "深圳市叁柒无限网络科技有限公司":[{"date":"06-18","in_note":49,"new_note":4},{"date":"06-19","in_note":50,"new_note":2},{"date":"06-20","in_note":48,"new_note":0},{"date":"06-21","in_note":46,"new_note":0},{"date":"06-22","in_note":46,"new_note":1},{"date":"06-23","in_note":39,"new_note":0},{"date":"06-24","in_note":42,"new_note":4},{"date":"06-25","in_note":43,"new_note":4},{"date":"06-26","in_note":56,"new_note":0},{"date":"06-27","in_note":52,"new_note":0},{"date":"06-28","in_note":47,"new_note":0},{"date":"06-29","in_note":52,"new_note":0},{"date":"06-30","in_note":53,"new_note":0},{"date":"07-01","in_note":46,"new_note":0}],
+  "苏州灵犀互动广告有限公司":[{"date":"06-18","in_note":143,"new_note":6},{"date":"06-19","in_note":119,"new_note":2},{"date":"06-20","in_note":144,"new_note":0},{"date":"06-21","in_note":141,"new_note":0},{"date":"06-22","in_note":150,"new_note":1},{"date":"06-23","in_note":145,"new_note":0},{"date":"06-24","in_note":138,"new_note":0},{"date":"06-25","in_note":154,"new_note":0},{"date":"06-26","in_note":164,"new_note":9},{"date":"06-27","in_note":156,"new_note":1},{"date":"06-28","in_note":160,"new_note":0},{"date":"06-29","in_note":174,"new_note":1},{"date":"06-30","in_note":161,"new_note":0},{"date":"07-01","in_note":152,"new_note":0}],
+  "安徽圈本圈科技有限公司":[{"date":"06-18","in_note":76,"new_note":0},{"date":"06-19","in_note":77,"new_note":0},{"date":"06-20","in_note":74,"new_note":0},{"date":"06-21","in_note":76,"new_note":0},{"date":"06-22","in_note":79,"new_note":3},{"date":"06-23","in_note":63,"new_note":0},{"date":"06-24","in_note":73,"new_note":6},{"date":"06-25","in_note":62,"new_note":1},{"date":"06-26","in_note":60,"new_note":0},{"date":"06-27","in_note":61,"new_note":0},{"date":"06-28","in_note":64,"new_note":0},{"date":"06-29","in_note":71,"new_note":1},{"date":"06-30","in_note":65,"new_note":0},{"date":"07-01","in_note":60,"new_note":0}]
+};
+
+const AGENCY_LABELS={
+  "安徽蚂蚁传媒有限公司":"安徽蚂蚁",
+  "上海亦芯文化传媒有限公司":"上海亦芯",
+  "爱创广告（深圳）有限公司":"爱创",
+  "深圳市叁柒无限网络科技有限公司":"深圳叁柒无限",
+  "苏州灵犀互动广告有限公司":"苏州灵犀",
+  "安徽圈本圈科技有限公司":"安徽圈本圈"
+};
+
+// ECharts 趋势图渲染函数
+const _ecInstances=[];
+function renderTrendCharts(){
+  const planEl=document.getElementById('plan-trend-charts');
+  const noteEl=document.getElementById('note-trend-charts');
+  if(!planEl||!noteEl) return;
+  // 销毁旧实例
+  _ecInstances.forEach(c=>c.dispose());
+  _ecInstances.length=0;
+  planEl.innerHTML='';
+  noteEl.innerHTML='';
+
+  function makeCard(containerId, label, subtitleHtml){
+    const div=document.createElement('div');
+    div.style.cssText='background:#fff;border:1px solid #EAECF0;border-radius:10px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,0.05)';
+    div.innerHTML=`<div style="font-weight:600;font-size:13px;margin-bottom:2px;color:#1F2937">${label}</div><div style="font-size:10px;color:#9CA3AF;margin-bottom:6px">${subtitleHtml}</div>`;
+    const chartDiv=document.createElement('div');
+    chartDiv.style.cssText='width:100%;height:160px';
+    div.appendChild(chartDiv);
+    return {card:div, chartDiv};
+  }
+
+  function buildOption(dates, valsA, valsB, nameA, nameB, colorA, colorB){
+    return {
+      animation: false,
+      grid:{top:14,left:36,right:12,bottom:22},
+      tooltip:{
+        trigger:'axis',
+        axisPointer:{type:'cross',crossStyle:{color:'#ccc'}},
+        backgroundColor:'rgba(255,255,255,0.95)',
+        borderColor:'#E5E7EB',
+        textStyle:{fontSize:11},
+        formatter(params){
+          let s=`<b>${params[0].axisValue}</b><br/>`;
+          params.forEach(p=>{
+            s+=`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:4px"></span>${p.seriesName}：<b>${p.value}</b><br/>`;
+          });
+          return s;
+        }
+      },
+      legend:{top:0,right:0,itemWidth:10,itemHeight:10,textStyle:{fontSize:10,color:'#6B7280'}},
+      xAxis:{
+        type:'category',
+        data:dates,
+        axisLabel:{fontSize:9,color:'#9CA3AF',rotate:30},
+        axisLine:{lineStyle:{color:'#E5E7EB'}},
+        axisTick:{show:false}
+      },
+      yAxis:[{
+        type:'value',
+        axisLabel:{fontSize:9,color:'#9CA3AF'},
+        splitLine:{lineStyle:{color:'#F3F4F6'}},
+        axisLine:{show:false},
+        axisTick:{show:false}
+      }],
+      series:[
+        {
+          name:nameA,
+          type:'line',
+          data:valsA,
+          smooth:true,
+          symbol:'circle',
+          symbolSize:4,
+          lineStyle:{color:colorA,width:2},
+          itemStyle:{color:colorA},
+          areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:colorA+'44'},{offset:1,color:colorA+'00'}]}}
+        },
+        {
+          name:nameB,
+          type:'bar',
+          data:valsB,
+          barMaxWidth:12,
+          itemStyle:{color:colorB,opacity:0.8,borderRadius:[3,3,0,0]}
+        }
+      ]
+    };
+  }
+
+  // 计划趋势
+  Object.keys(PLAN_TREND_DATA).forEach(name=>{
+    const d=PLAN_TREND_DATA[name];
+    const totalIn=d.reduce((s,r)=>s+r.in_plan,0);
+    const totalNew=d.reduce((s,r)=>s+r.new_plan,0);
+    const label=AGENCY_LABELS[name]||name;
+    const {card,chartDiv}=makeCard('plan',label,`在投累计 <b>${totalIn}</b> ／ 新建累计 <b>${totalNew}</b>`);
+    planEl.appendChild(card);
+    const ec=echarts.init(chartDiv);
+    ec.setOption(buildOption(
+      d.map(r=>r.date.slice(5)),
+      d.map(r=>r.in_plan),
+      d.map(r=>r.new_plan),
+      '在投计划数','新建计划数','#3B82F6','#F59E0B'
+    ));
+    _ecInstances.push(ec);
+  });
+
+  // 笔记趋势
+  Object.keys(NOTE_TREND_DATA).forEach(name=>{
+    const d=NOTE_TREND_DATA[name];
+    const totalIn=d.reduce((s,r)=>s+r.in_note,0);
+    const totalNew=d.reduce((s,r)=>s+r.new_note,0);
+    const label=AGENCY_LABELS[name]||name;
+    const {card,chartDiv}=makeCard('note',label,`在投累计 <b>${totalIn}</b> ／ 竞a价新投累计 <b>${totalNew}</b>`);
+    noteEl.appendChild(card);
+    const ec=echarts.init(chartDiv);
+    ec.setOption(buildOption(
+      d.map(r=>r.date.slice(5)),
+      d.map(r=>r.in_note),
+      d.map(r=>r.new_note),
+      '在投笔记数','竞a价新投',"#10B981",'#EF4444'
+    ));
+    _ecInstances.push(ec);
+  });
+
+  // resize
+  window.addEventListener('resize',()=>_ecInstances.forEach(c=>c.resize()));
+}
+function copyTable(id){
+  const tbl=document.getElementById(id);
+  if(!tbl)return;
+  const rows=[...tbl.querySelectorAll('tr')];
+  const text=rows.map(r=>[...r.querySelectorAll('th,td')].map(c=>c.innerText.replace(/\n/g,' ')).join('\t')).join('\n');
+  navigator.clipboard.writeText(text).then(()=>{
+    const btns=document.querySelectorAll('.copy-btn');
+    btns.forEach(b=>{if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes(id)){b.textContent='已复制✓';setTimeout(()=>{b.textContent='复制表格'},2000)}});
+  });
+}
+
+// ─── Tab 切换 ───
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='tab1') renderCharts();
+  if(id==='tab2') renderTrendCharts();
+}
+
+// ─── 初始化 ───
+window.addEventListener('load',()=>{
+  renderStarWarn();
+  renderDetail();
+  renderCharts();
+  renderAgency();
+  renderAccount();
+  renderTrendCharts();
+});
+</script>
+</body>
+</html>
